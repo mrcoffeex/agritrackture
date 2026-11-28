@@ -12,8 +12,8 @@ import {
 } from "./format.js";
 
 const guides = [
-  { name: "Premium White Rice", category: "Grains", unit: "kg", averagePrice: 50, minPrice: 45, maxPrice: 58 },
-  { name: "Red Onion", category: "Vegetables", unit: "kg", averagePrice: 85, minPrice: 70, maxPrice: 110 },
+  { name: "NSIC Rc 222 (Tubigan 18)", category: "Modern inbred", unit: "kg", averagePrice: 50, minPrice: 45, maxPrice: 58 },
+  { name: "Dinorado", category: "Traditional", unit: "kg", averagePrice: 70, minPrice: 55, maxPrice: 90 },
 ];
 
 test("format: peso uses Philippine currency", () => {
@@ -27,8 +27,8 @@ test("format: order flow is queued through completed", () => {
 });
 
 test("listings: exact and fuzzy guide matching", () => {
-  assert.equal(listingGuide("Premium White Rice", guides).averagePrice, 50);
-  assert.equal(listingGuide("white rice", guides).name, "Premium White Rice");
+  assert.equal(listingGuide("NSIC Rc 222 (Tubigan 18)", guides).averagePrice, 50);
+  assert.equal(listingGuide("tubigan 18", guides).name, "NSIC Rc 222 (Tubigan 18)");
   assert.equal(listingGuide("xyz", guides), null);
   assert.equal(listingGuide("ab", guides), null);
 });
@@ -41,14 +41,14 @@ test("listings: farmers cannot price outside the guide range", () => {
   assert.equal(priceWithinGuide(44, guide), false);
   assert.equal(priceWithinGuide(59, guide), false);
   assert.match(listingPriceError("Unknown Crop", 10, guides), /pricing guide/);
-  assert.match(listingPriceError("Premium White Rice", 20, guides), /between/);
-  assert.equal(listingPriceError("Premium White Rice", 50, guides), "");
+  assert.match(listingPriceError("NSIC Rc 222 (Tubigan 18)", 20, guides), /between/);
+  assert.equal(listingPriceError("NSIC Rc 222 (Tubigan 18)", 50, guides), "");
 });
 
 test("listings: priceTag compares a listing to the market average", () => {
-  const below = priceTag({ name: "Premium White Rice", price: 47, category: "Grains" }, guides);
-  const above = priceTag({ name: "Premium White Rice", price: 55, category: "Grains" }, guides);
-  const at = priceTag({ name: "Premium White Rice", price: 50, category: "Grains" }, guides);
+  const below = priceTag({ name: "NSIC Rc 222 (Tubigan 18)", price: 47, category: "Modern inbred" }, guides);
+  const above = priceTag({ name: "NSIC Rc 222 (Tubigan 18)", price: 55, category: "Modern inbred" }, guides);
+  const at = priceTag({ name: "NSIC Rc 222 (Tubigan 18)", price: 50, category: "Modern inbred" }, guides);
   assert.match(below.label, /below guide/);
   assert.ok(below.delta < 0);
   assert.match(above.label, /above guide/);

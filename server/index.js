@@ -11,6 +11,7 @@ import { hash } from "./seed.js";
 import { answerAssistant } from "./ai.js";
 import * as db from "./db.js";
 import { BANTAY_URL, REGIONS, startBantayScheduler, syncGuidePrices } from "./bantayPresyo.js";
+import { nonPalayError, palayCategory } from "./crops.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const uploadDir = path.join(__dirname, "uploads");
@@ -19,7 +20,7 @@ fs.mkdirSync(uploadDir, { recursive: true });
 const app = express();
 const PORT = process.env.PORT || 4000;
 const FLOW = ["queued", "confirmed", "preparing", "ready", "completed"];
-const DEFAULT_IMAGE = "https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=1200&q=80";
+const DEFAULT_IMAGE = "https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=1200&q=80";
 
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, uploadDir),
@@ -49,6 +50,13 @@ app.use(cors());
 app.use(express.json({ limit: "2mb" }));
 app.use("/uploads", express.static(uploadDir));
 app.use("/api/uploads", express.static(uploadDir));
+app.use((req, res, next) => {
+  if (req.path === "/api/health") return next();
+  if (!db.isReady()) {
+    return res.status(503).json({ error: db.dbUnavailableMessage() });
+  }
+  next();
+});
 
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
@@ -130,7 +138,11 @@ function requireRole(...roles) {
 }
 
 app.get("/api/health", wrap(async (_req, res) => {
-  res.json({ ok: true, name: "PalayUP API", database: "mysql" });
+  res.json({
+    ok: db.isReady(),
+    name: "PalayUP API",
+    database: db.isReady() ? "connected" : "connecting",
+  });
 }));
 
 app.post("/api/auth/login", wrap(async (req, res) => {
@@ -330,6 +342,8 @@ app.get("/api/products", auth, wrap(async (req, res) => {
 app.post("/api/products", auth, requireRole("farmer"), uploadImage, wrap(async (req, res) => {
   const { name, category, description, unit, price, stock, harvestDate, organic } = req.body;
   if (!name || price == null || price === "") return res.status(400).json({ error: "Name and price are required." });
+  const cropError = nonPalayError(name);
+  if (cropError) return res.status(400).json({ error: cropError });
   const guides = await db.listGuidePrices();
   const priceError = listingPriceError(name, price, guides);
   if (priceError) return res.status(400).json({ error: priceError });
@@ -338,7 +352,7 @@ app.post("/api/products", auth, requireRole("farmer"), uploadImage, wrap(async (
     id: await db.nextId("prd"),
     farmerId: req.user.id,
     name,
-    category: category || "Vegetables",
+    category: palayCategory(category, name),
     description: description || "",
     unit: unit || "kg",
     price: Number(price),
@@ -362,6 +376,13 @@ app.patch("/api/products/:id", auth, wrap(async (req, res) => {
   const fields = {};
   for (const key of allowed) {
     if (req.body[key] !== undefined) fields[key] = req.body[key];
+  }
+  if (fields.name) {
+    const cropError = nonPalayError(fields.name);
+    if (cropError) return res.status(400).json({ error: cropError });
+  }
+  if (fields.name || fields.category) {
+    fields.category = palayCategory(fields.category ?? product.category, fields.name ?? product.name);
   }
   if (req.user.role === "farmer" && (fields.price !== undefined || fields.name !== undefined)) {
     const guides = await db.listGuidePrices();
@@ -397,10 +418,12 @@ app.post("/api/guide-prices/sync", auth, requireRole("admin"), wrap(async (req, 
 app.post("/api/guide-prices", auth, requireRole("admin"), wrap(async (req, res) => {
   const { name, category, unit, averagePrice, minPrice, maxPrice, notes } = req.body;
   if (!name || averagePrice == null) return res.status(400).json({ error: "Name and average price are required." });
+  const cropError = nonPalayError(name);
+  if (cropError) return res.status(400).json({ error: cropError });
   const item = await db.createGuide({
     id: await db.nextId("gp"),
     name,
-    category: category || "Vegetables",
+    category: palayCategory(category, name),
     unit: unit || "kg",
     averagePrice: Number(averagePrice),
     minPrice: Number(minPrice || averagePrice),
@@ -422,6 +445,13 @@ app.patch("/api/guide-prices/:id", auth, requireRole("admin"), wrap(async (req, 
   const fields = {};
   for (const key of allowed) {
     if (req.body[key] !== undefined) fields[key] = key.includes("Price") ? Number(req.body[key]) : req.body[key];
+  }
+  if (fields.name) {
+    const cropError = nonPalayError(fields.name);
+    if (cropError) return res.status(400).json({ error: cropError });
+  }
+  if (fields.name || fields.category) {
+    fields.category = palayCategory(fields.category ?? item.category, fields.name ?? item.name);
   }
   res.json(await db.updateGuide(item.id, fields));
 }));
@@ -613,10 +643,23 @@ function lanAddress() {
   return "localhost";
 }
 
-await db.initDb();
-app.listen(PORT, "0.0.0.0", () => {
-  const lan = lanAddress();
-  console.log(`PalayUP API on http://localhost:${PORT} (MySQL :${process.env.MYSQL_PORT || 3307})`);
-  console.log(`PalayUP API on the network: http://${lan}:${PORT}`);
+function startApi(attempt = 1) {
+  const server = app.listen(PORT, "0.0.0.0", () => {
+    const lan = lanAddress();
+    console.log(`PalayUP API on http://localhost:${PORT} (MySQL :${process.env.MYSQL_PORT || 3307})`);
+    console.log(`PalayUP API on the network: http://${lan}:${PORT}`);
+  });
+  server.on("error", (err) => {
+    if (err.code === "EADDRINUSE" && attempt < 20) {
+      console.error(`Port ${PORT} still in use, retrying (${attempt}/20)…`);
+      setTimeout(() => startApi(attempt + 1), 300);
+      return;
+    }
+    console.error(err);
+  });
+}
+
+startApi();
+db.waitForDb().then(() => {
   startBantayScheduler();
 });

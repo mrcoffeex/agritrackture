@@ -78,6 +78,14 @@ test("features: chat, notifications, and AI assistant endpoints exist", () => {
   assert.match(server, /\/api\/ai\/chat/);
 });
 
+test("features: crop catalogue is palay varieties only", () => {
+  assert.match(farmer, /PALAY_CATEGORIES/);
+  assert.match(admin, /PALAY_CATEGORIES/);
+  assert.doesNotMatch(farmer, /Vegetables/);
+  assert.doesNotMatch(buyer, /tomato, mango/);
+  assert.match(buyer, /Search palay varieties/);
+});
+
 test("features: session is retained after changes unless the token is invalid", () => {
   const store = readFileSync(join(root, "client/src/store.jsx"), "utf8");
   assert.match(store, /err.status === 401/);

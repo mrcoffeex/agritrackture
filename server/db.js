@@ -3,6 +3,16 @@ import path from "path";
 import { fileURLToPath } from "url";
 import mysql from "mysql2/promise";
 import { createSeed } from "./seed.js";
+import {
+  PALAY_IMAGES,
+  PALAY_VARIETIES,
+  clampToGuide,
+  fallbackPalayVariety,
+  isPalayVariety,
+  normalizeCropName,
+  palayVarietyByName,
+  shouldDropGuideName,
+} from "./crops.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -303,8 +313,30 @@ export async function initDb() {
   else if (productCount === 0) await resetDb();
   await pool.query("INSERT IGNORE INTO counters (name, value) VALUES ('next', 2000)");
   await ensureSessionColumns();
+  await ensurePalayCatalogue();
 
   console.log(`MySQL connected at ${config.host}:${config.port}/${config.database}`);
+}
+
+export function isReady() {
+  return Boolean(pool);
+}
+
+export function dbUnavailableMessage() {
+  return `Cannot reach MySQL at ${config.host}:${config.port}. Open DBngin and start the MySQL server on that port, then try signing in again.`;
+}
+
+export async function waitForDb({ delayMs = 2000 } = {}) {
+  for (;;) {
+    try {
+      await initDb();
+      return;
+    } catch (err) {
+      const detail = err.code === "ECONNREFUSED" ? dbUnavailableMessage() : err.message;
+      console.error(`MySQL not ready (${config.host}:${config.port}): ${detail}`);
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+  }
 }
 
 async function ensureSessionColumns() {
@@ -319,6 +351,74 @@ async function ensureSessionColumns() {
   }
   if (!names.has("remember")) {
     await pool.query("ALTER TABLE sessions ADD COLUMN remember TINYINT(1) NOT NULL DEFAULT 0");
+  }
+}
+
+async function ensurePalayCatalogue() {
+  const guides = await listGuidePrices();
+  const now = new Date().toISOString();
+  const keepIds = new Set();
+
+  for (const variety of PALAY_VARIETIES) {
+    const byName = guides.find((g) => normalizeCropName(g.name) === normalizeCropName(variety.name));
+    const byId = guides.find((g) => g.id === variety.id);
+    const row = byName || byId;
+    if (row) {
+      const wasPalay = isPalayVariety(row.name);
+      await updateGuide(row.id, {
+        name: variety.name,
+        category: variety.category,
+        unit: variety.unit,
+        notes: wasPalay && row.notes ? row.notes : variety.notes,
+        ...(wasPalay
+          ? {}
+          : {
+              averagePrice: variety.averagePrice,
+              minPrice: variety.minPrice,
+              maxPrice: variety.maxPrice,
+            }),
+      });
+      row.name = variety.name;
+      row.category = variety.category;
+      keepIds.add(row.id);
+    } else {
+      const item = await createGuide({ ...variety, updatedAt: now });
+      guides.push(item);
+      keepIds.add(item.id);
+    }
+  }
+
+  for (const guide of guides) {
+    if (keepIds.has(guide.id) || !shouldDropGuideName(guide.name)) continue;
+    await deleteGuide(guide.id);
+  }
+
+  const products = await listProducts();
+  for (const product of products) {
+    const variety = palayVarietyByName(product.name) || fallbackPalayVariety(product);
+    if (!variety) continue;
+    const wasPalay = isPalayVariety(product.name);
+    const price = clampToGuide(product.price, variety);
+    const nameChanged = product.name !== variety.name;
+    if (!nameChanged && product.category === variety.category && Number(product.price) === price) continue;
+    await updateProduct(product.id, {
+      name: variety.name,
+      category: variety.category,
+      price,
+      ...(!wasPalay
+        ? {
+            description: variety.notes,
+            image: PALAY_IMAGES.grain,
+          }
+        : {}),
+    });
+    if (nameChanged) {
+      await pool.query("UPDATE order_items SET name = ? WHERE product_id = ? OR name = ?", [
+        variety.name,
+        product.id,
+        product.name,
+      ]);
+    }
   }
 }
 

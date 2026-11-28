@@ -59,5 +59,5 @@ test("assistant: buyer deals compare listings to the guide", () => {
 test("assistant: guide price question lists averages", () => {
   const { user, db } = dbFor("admin@palayapp.com");
   const res = answerAssistant({ role: "admin", user, message: "Show guide prices", db });
-  assert.match(res.reply, /Premium White Rice|Red Onion|range/);
+  assert.match(res.reply, /NSIC Rc 222|Dinorado|range/);
 });

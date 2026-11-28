@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { PALAY_SEED_PRODUCTS, PALAY_VARIETIES } from "./crops.js";
 
 export const hash = (value) =>
   crypto.createHash("sha256").update(String(value)).digest("hex");
@@ -162,162 +163,36 @@ export function createSeed() {
     },
   ];
 
-  const products = [
-    {
-      id: "prd_1",
-      farmerId: "usr_farmer_1",
-      name: "Premium White Rice",
-      category: "Grains",
-      description:
-        "Newly milled NSIC Rc222 rice from irrigated paddies. Clean, aromatic, and ideal for daily household or restaurant use.",
+  const products = PALAY_SEED_PRODUCTS.map((p) => {
+    const variety = PALAY_VARIETIES.find((v) => v.name === p.name);
+    return {
+      id: p.id,
+      farmerId: p.farmerId,
+      name: p.name,
+      category: variety?.category || "Modern inbred",
+      description: p.description,
       unit: "kg",
-      price: 52,
-      stock: 480,
-      image:
-        "https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=1200&q=80",
-      harvestDate: "2026-08-08",
-      organic: false,
+      price: p.price,
+      stock: p.stock,
+      image: p.image,
+      harvestDate: p.harvestDate,
+      organic: p.organic,
       status: "active",
-      createdAt: hoursAgo(80),
-    },
-    {
-      id: "prd_2",
-      farmerId: "usr_farmer_1",
-      name: "Red Onion",
-      category: "Vegetables",
-      description:
-        "Firm red onions with strong flavor. Harvested this week and stored in ventilated crates.",
-      unit: "kg",
-      price: 78,
-      stock: 160,
-      image:
-        "https://images.unsplash.com/photo-1518977676601-b53f82aba655?auto=format&fit=crop&w=1200&q=80",
-      harvestDate: "2026-08-12",
-      organic: false,
-      status: "active",
-      createdAt: hoursAgo(50),
-    },
-    {
-      id: "prd_3",
-      farmerId: "usr_farmer_2",
-      name: "Highland Tomato",
-      category: "Vegetables",
-      description:
-        "Sweet Benguet tomatoes grown in cool climate. Great for salads, salsas, and sauces.",
-      unit: "kg",
-      price: 72,
-      stock: 95,
-      image:
-        "https://images.unsplash.com/photo-1546470427-227c7369c5b1?auto=format&fit=crop&w=1200&q=80",
-      harvestDate: "2026-08-13",
-      organic: true,
-      status: "active",
-      createdAt: hoursAgo(36),
-    },
-    {
-      id: "prd_4",
-      farmerId: "usr_farmer_2",
-      name: "Crisp Cabbage",
-      category: "Vegetables",
-      description:
-        "Heavy, tightly packed cabbage heads. Minimal pesticide and hand-harvested at dawn.",
-      unit: "kg",
-      price: 38,
-      stock: 210,
-      image:
-        "https://images.unsplash.com/photo-1594282486552-05b4d80fbb9f?auto=format&fit=crop&w=1200&q=80",
-      harvestDate: "2026-08-11",
-      organic: true,
-      status: "active",
-      createdAt: hoursAgo(44),
-    },
-    {
-      id: "prd_5",
-      farmerId: "usr_farmer_3",
-      name: "Lakatan Banana",
-      category: "Fruits",
-      description:
-        "Ripe-ready Lakatan bananas from Davao. Naturally sweet with a bright yellow peel.",
-      unit: "kg",
-      price: 68,
-      stock: 140,
-      image:
-        "https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?auto=format&fit=crop&w=1200&q=80",
-      harvestDate: "2026-08-14",
-      organic: false,
-      status: "active",
-      createdAt: hoursAgo(20),
-    },
-    {
-      id: "prd_6",
-      farmerId: "usr_farmer_3",
-      name: "Carabao Mango",
-      category: "Fruits",
-      description:
-        "Export-grade Carabao mangoes. Smooth, fiber-free flesh and honey-like sweetness.",
-      unit: "kg",
-      price: 145,
-      stock: 60,
-      image:
-        "https://images.unsplash.com/photo-1553279768-865429fa0078?auto=format&fit=crop&w=1200&q=80",
-      harvestDate: "2026-08-10",
-      organic: false,
-      status: "active",
-      createdAt: hoursAgo(28),
-    },
-    {
-      id: "prd_7",
-      farmerId: "usr_farmer_4",
-      name: "Yellow Corn",
-      category: "Grains",
-      description:
-        "Fresh yellow corn from Bukidnon highlands. Suitable for feed, milling, or table use.",
-      unit: "kg",
-      price: 22,
-      stock: 800,
-      image:
-        "https://images.unsplash.com/photo-1551754655-cd27e38d2076?auto=format&fit=crop&w=1200&q=80",
-      harvestDate: "2026-08-09",
-      organic: false,
-      status: "active",
-      createdAt: hoursAgo(18),
-    },
-    {
-      id: "prd_8",
-      farmerId: "usr_farmer_4",
-      name: "Long Eggplant",
-      category: "Vegetables",
-      description:
-        "Glossy long eggplants, tender and low-seed. Picked daily to keep freshness high.",
-      unit: "kg",
-      price: 48,
-      stock: 75,
-      image:
-        "https://images.unsplash.com/photo-1615485290382-441e4d049cb5?auto=format&fit=crop&w=1200&q=80",
-      harvestDate: "2026-08-14",
-      organic: true,
-      status: "active",
-      createdAt: hoursAgo(10),
-    },
-  ];
+      createdAt: hoursAgo(p.createdHoursAgo),
+    };
+  });
 
-  const guidePrices = [
-    { id: "gp_1", name: "Premium White Rice", category: "Grains", unit: "kg", averagePrice: 50, minPrice: 45, maxPrice: 58, notes: "NFA and wet-market blended average.", updatedAt: hoursAgo(6) },
-    { id: "gp_2", name: "Red Onion", category: "Vegetables", unit: "kg", averagePrice: 85, minPrice: 70, maxPrice: 110, notes: "Supply tightening in Central Luzon.", updatedAt: hoursAgo(6) },
-    { id: "gp_3", name: "Highland Tomato", category: "Vegetables", unit: "kg", averagePrice: 70, minPrice: 55, maxPrice: 90, notes: "Benguet harvest currently stable.", updatedAt: hoursAgo(5) },
-    { id: "gp_4", name: "Crisp Cabbage", category: "Vegetables", unit: "kg", averagePrice: 40, minPrice: 32, maxPrice: 52, notes: "Cool-weather crop, ample supply.", updatedAt: hoursAgo(5) },
-    { id: "gp_5", name: "Lakatan Banana", category: "Fruits", unit: "kg", averagePrice: 65, minPrice: 55, maxPrice: 80, notes: "Mindanao farmgate plus logistics.", updatedAt: hoursAgo(4) },
-    { id: "gp_6", name: "Carabao Mango", category: "Fruits", unit: "kg", averagePrice: 150, minPrice: 120, maxPrice: 180, notes: "Peak season quality premium.", updatedAt: hoursAgo(4) },
-    { id: "gp_7", name: "Yellow Corn", category: "Grains", unit: "kg", averagePrice: 20, minPrice: 16, maxPrice: 26, notes: "Feed-grade and table-grade mix.", updatedAt: hoursAgo(3) },
-    { id: "gp_8", name: "Long Eggplant", category: "Vegetables", unit: "kg", averagePrice: 45, minPrice: 35, maxPrice: 60, notes: "Daily vegetable market average.", updatedAt: hoursAgo(3) },
-  ];
+  const guidePrices = PALAY_VARIETIES.map((v, i) => ({
+    ...v,
+    updatedAt: hoursAgo(6 - Math.min(i, 5)),
+  }));
 
   const orders = [
     {
       id: "ord_1001",
       buyerId: "usr_buyer_1",
       farmerId: "usr_farmer_1",
-      items: [{ productId: "prd_1", name: "Premium White Rice", qty: 25, unit: "kg", price: 52 }],
+      items: [{ productId: "prd_1", name: "NSIC Rc 222 (Tubigan 18)", qty: 25, unit: "kg", price: 52 }],
       total: 1300,
       status: "preparing",
       queuePosition: 1,
@@ -334,8 +209,8 @@ export function createSeed() {
       id: "ord_1002",
       buyerId: "usr_buyer_2",
       farmerId: "usr_farmer_1",
-      items: [{ productId: "prd_2", name: "Red Onion", qty: 10, unit: "kg", price: 78 }],
-      total: 780,
+      items: [{ productId: "prd_2", name: "NSIC Rc 160 (Tubigan 14)", qty: 10, unit: "kg", price: 52 }],
+      total: 520,
       status: "queued",
       queuePosition: 2,
       notes: "Need for weekend service.",
@@ -348,10 +223,10 @@ export function createSeed() {
       buyerId: "usr_buyer_1",
       farmerId: "usr_farmer_2",
       items: [
-        { productId: "prd_3", name: "Highland Tomato", qty: 8, unit: "kg", price: 72 },
-        { productId: "prd_4", name: "Crisp Cabbage", qty: 6, unit: "kg", price: 38 },
+        { productId: "prd_3", name: "NSIC Rc 216 (Tubigan 17)", qty: 8, unit: "kg", price: 51 },
+        { productId: "prd_4", name: "NSIC Rc 226 (Tubigan 19)", qty: 6, unit: "kg", price: 50 },
       ],
-      total: 804,
+      total: 708,
       status: "ready",
       queuePosition: 1,
       notes: "Restaurant restock.",
@@ -368,7 +243,7 @@ export function createSeed() {
       id: "ord_1004",
       buyerId: "usr_buyer_3",
       farmerId: "usr_farmer_3",
-      items: [{ productId: "prd_5", name: "Lakatan Banana", qty: 15, unit: "kg", price: 68 }],
+      items: [{ productId: "prd_5", name: "Dinorado", qty: 15, unit: "kg", price: 68 }],
       total: 1020,
       status: "completed",
       queuePosition: 0,
@@ -380,14 +255,14 @@ export function createSeed() {
         { status: "confirmed", at: hoursAgo(70), note: "Accepted" },
         { status: "preparing", at: hoursAgo(48), note: "Packed" },
         { status: "ready", at: hoursAgo(36), note: "Ready" },
-        { status: "completed", at: hoursAgo(24), note: "Buyer collected produce" },
+        { status: "completed", at: hoursAgo(24), note: "Buyer collected palay" },
       ],
     },
     {
       id: "ord_1005",
       buyerId: "usr_buyer_2",
       farmerId: "usr_farmer_3",
-      items: [{ productId: "prd_6", name: "Carabao Mango", qty: 5, unit: "kg", price: 145 }],
+      items: [{ productId: "prd_6", name: "Milagrosa", qty: 5, unit: "kg", price: 145 }],
       total: 725,
       status: "confirmed",
       queuePosition: 1,
@@ -396,14 +271,14 @@ export function createSeed() {
       updatedAt: hoursAgo(9),
       statusHistory: [
         { status: "queued", at: hoursAgo(12), note: "Order placed by buyer" },
-        { status: "confirmed", at: hoursAgo(9), note: "Trees tagged for harvest" },
+        { status: "confirmed", at: hoursAgo(9), note: "Sacks tagged for milling" },
       ],
     },
     {
       id: "ord_1006",
       buyerId: "usr_buyer_3",
       farmerId: "usr_farmer_4",
-      items: [{ productId: "prd_7", name: "Yellow Corn", qty: 50, unit: "kg", price: 22 }],
+      items: [{ productId: "prd_7", name: "NSIC Rc 300 (Tubigan 24)", qty: 50, unit: "kg", price: 22 }],
       total: 1100,
       status: "queued",
       queuePosition: 1,
@@ -426,14 +301,14 @@ export function createSeed() {
       id: "con_2",
       farmerId: "usr_farmer_2",
       buyerId: "usr_buyer_1",
-      lastMessage: "Cabbage and tomatoes are packed. See you at the farm stall.",
+      lastMessage: "Tubigan 17 and Tubigan 19 are packed. See you at the farm stall.",
       lastAt: hoursAgo(2),
     },
     {
       id: "con_3",
       farmerId: "usr_farmer_3",
       buyerId: "usr_buyer_2",
-      lastMessage: "I can set aside the riper mangoes as requested.",
+      lastMessage: "I can set aside the more aromatic Milagrosa sacks as requested.",
       lastAt: hoursAgo(7),
     },
   ];
@@ -442,22 +317,22 @@ export function createSeed() {
     { id: "msg_1", conversationId: "con_1", senderId: "usr_buyer_1", text: "Hi Rosa, can I pick up the rice this Friday?", createdAt: hoursAgo(29) },
     { id: "msg_2", conversationId: "con_1", senderId: "usr_farmer_1", text: "Yes, Friday morning works. I'll mill a clean 25kg sack.", createdAt: hoursAgo(28) },
     { id: "msg_3", conversationId: "con_1", senderId: "usr_farmer_1", text: "Rice will be milled by 8am. Farm is along Palusapis road.", createdAt: hoursAgo(3) },
-    { id: "msg_4", conversationId: "con_2", senderId: "usr_buyer_1", text: "Juan, is the tomato order ready?", createdAt: hoursAgo(5) },
-    { id: "msg_5", conversationId: "con_2", senderId: "usr_farmer_2", text: "Cabbage and tomatoes are packed. See you at the farm stall.", createdAt: hoursAgo(2) },
-    { id: "msg_6", conversationId: "con_3", senderId: "usr_buyer_2", text: "Please choose mangoes that can ripen in 2 days.", createdAt: hoursAgo(11) },
-    { id: "msg_7", conversationId: "con_3", senderId: "usr_farmer_3", text: "I can set aside the riper mangoes as requested.", createdAt: hoursAgo(7) },
+    { id: "msg_4", conversationId: "con_2", senderId: "usr_buyer_1", text: "Juan, is the Tubigan 17 order ready?", createdAt: hoursAgo(5) },
+    { id: "msg_5", conversationId: "con_2", senderId: "usr_farmer_2", text: "Tubigan 17 and Tubigan 19 are packed. See you at the farm stall.", createdAt: hoursAgo(2) },
+    { id: "msg_6", conversationId: "con_3", senderId: "usr_buyer_2", text: "Please choose Milagrosa that can be milled in 2 days.", createdAt: hoursAgo(11) },
+    { id: "msg_7", conversationId: "con_3", senderId: "usr_farmer_3", text: "I can set aside the more aromatic Milagrosa sacks as requested.", createdAt: hoursAgo(7) },
   ];
 
   const notifications = [
     { id: "ntf_1", userId: "usr_admin", title: "New farmer registered", body: "Pedro Ramirez joined as Cornucopia Fields.", type: "user", read: false, createdAt: hoursAgo(120) },
-    { id: "ntf_2", userId: "usr_admin", title: "Guide prices due for review", body: "Onion and mango averages were last checked today.", type: "pricing", read: false, createdAt: hoursAgo(4) },
-    { id: "ntf_3", userId: "usr_farmer_1", title: "New order in queue", body: "Carlo Lim ordered 10kg Red Onion.", type: "order", read: false, createdAt: hoursAgo(8) },
+    { id: "ntf_2", userId: "usr_admin", title: "Guide prices due for review", body: "Dinorado and Milagrosa averages were last checked today.", type: "pricing", read: false, createdAt: hoursAgo(4) },
+    { id: "ntf_3", userId: "usr_farmer_1", title: "New order in queue", body: "Carlo Lim ordered 10kg NSIC Rc 160 (Tubigan 14).", type: "order", read: false, createdAt: hoursAgo(8) },
     { id: "ntf_4", userId: "usr_farmer_1", title: "Buyer message", body: "Ana Reyes asked about Friday pickup.", type: "chat", read: true, createdAt: hoursAgo(29) },
     { id: "ntf_5", userId: "usr_buyer_1", title: "Order preparing", body: "Green Valley Farm is milling your rice order.", type: "order", read: false, createdAt: hoursAgo(4) },
-    { id: "ntf_6", userId: "usr_buyer_1", title: "Order ready", body: "Highland Harvest packed your vegetables.", type: "order", read: false, createdAt: hoursAgo(2) },
-    { id: "ntf_7", userId: "usr_buyer_2", title: "Order confirmed", body: "Sunshine Orchard confirmed your mangoes.", type: "order", read: true, createdAt: hoursAgo(9) },
-    { id: "ntf_8", userId: "usr_farmer_4", title: "New order in queue", body: "Lisa Tan ordered 50kg Yellow Corn.", type: "order", read: false, createdAt: hoursAgo(3) },
-    { id: "ntf_9", userId: "usr_farmer_2", title: "Order marked ready", body: "Ana Reyes can now collect tomatoes and cabbage.", type: "order", read: true, createdAt: hoursAgo(2) },
+    { id: "ntf_6", userId: "usr_buyer_1", title: "Order ready", body: "Highland Harvest packed your palay.", type: "order", read: false, createdAt: hoursAgo(2) },
+    { id: "ntf_7", userId: "usr_buyer_2", title: "Order confirmed", body: "Sunshine Orchard confirmed your Milagrosa.", type: "order", read: true, createdAt: hoursAgo(9) },
+    { id: "ntf_8", userId: "usr_farmer_4", title: "New order in queue", body: "Lisa Tan ordered 50kg NSIC Rc 300 (Tubigan 24).", type: "order", read: false, createdAt: hoursAgo(3) },
+    { id: "ntf_9", userId: "usr_farmer_2", title: "Order marked ready", body: "Ana Reyes can now collect Tubigan 17 and Tubigan 19.", type: "order", read: true, createdAt: hoursAgo(2) },
   ];
 
   const settings = {

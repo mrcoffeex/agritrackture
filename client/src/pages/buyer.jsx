@@ -32,7 +32,10 @@ export function BuyerHome() {
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("All");
   const cats = ["All", ...new Set(data.products.map((p) => p.category))];
-  const list = data.products.filter((p) => p.status === "active" && (cat === "All" || p.category === cat) && p.name.toLowerCase().includes(q.toLowerCase()));
+  const query = q.toLowerCase();
+  const list = data.products.filter((p) => p.status === "active" && (cat === "All" || p.category === cat) && (
+    !query || p.name.toLowerCase().includes(query) || p.category.toLowerCase().includes(query)
+  ));
   const deals = useMemo(
     () =>
       list
@@ -48,7 +51,7 @@ export function BuyerHome() {
       <div className="px-4 py-4 space-y-4">
         <div className="relative">
           <Search size={16} className="absolute left-3 top-3.5 text-forest-500" />
-          <Input className="pl-9" placeholder="Search rice, tomato, mango…" value={q} onChange={(e) => setQ(e.target.value)} />
+          <Input className="pl-9" placeholder="Search palay varieties…" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         <div className="flex gap-2 overflow-x-auto pb-1">
           {cats.map((c) => (
@@ -104,7 +107,7 @@ export function BuyerHome() {
             </button>
           );
         })}
-        {!list.length && <Empty title="Nothing matches" body="Try another crop or category." />}
+        {!list.length && <Empty title="Nothing matches" body="Try another rice variety or category." />}
       </div>
     </div>
   );

@@ -7,28 +7,42 @@ function apiError(message, status) {
   return err;
 }
 
+const API_DOWN = "Cannot reach the PalayUP API. Keep npm run dev running, then try again. If MySQL is off, start it in DBngin on port 3307.";
+
+async function parseResponse(res) {
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw apiError(data.error || (res.status >= 500 ? API_DOWN : "Request failed."), res.status);
+  return data;
+}
+
 async function request(path, { method = "GET", body, token } = {}) {
   const headers = { "Content-Type": "application/json" };
   const auth = token ?? getToken();
   if (auth) headers.Authorization = `Bearer ${auth}`;
-  const res = await fetch(path, {
-    method,
-    headers,
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw apiError(data.error || "Request failed.", res.status);
-  return data;
+  try {
+    const res = await fetch(path, {
+      method,
+      headers,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    return await parseResponse(res);
+  } catch (err) {
+    if (err.status) throw err;
+    throw apiError(API_DOWN, 0);
+  }
 }
 
 async function requestForm(path, form, { method = "POST" } = {}) {
   const headers = {};
   const auth = getToken();
   if (auth) headers.Authorization = `Bearer ${auth}`;
-  const res = await fetch(path, { method, headers, body: form });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw apiError(data.error || "Request failed.", res.status);
-  return data;
+  try {
+    const res = await fetch(path, { method, headers, body: form });
+    return await parseResponse(res);
+  } catch (err) {
+    if (err.status) throw err;
+    throw apiError(API_DOWN, 0);
+  }
 }
 
 export const api = {

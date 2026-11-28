@@ -7,7 +7,12 @@
     "dev": "concurrently -n api,web -c green,cyan \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
     "dev:server": "npm run dev --prefix server",
     "dev:client": "npm run dev --prefix client",
-    "install:all": "npm install --prefix server && npm install --prefix client",
+    "install:all": "npm install --prefix server && npm install --prefix client && npm install --prefix mobile",
+    "expo": "npm start --prefix mobile",
+    "expo:ios": "npm run ios --prefix mobile",
+    "expo:android": "npm run android --prefix mobile",
+    "build:apk": "npm run build:apk --prefix mobile",
+    "build:ios": "npm run build:ios --prefix mobile",
     "postinstall": "npm run install:all",
     "test": "npm test --prefix server && npm test --prefix client"
   },

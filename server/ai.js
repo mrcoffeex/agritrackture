@@ -61,9 +61,9 @@ function greeting(role, user) {
     return `Hello ${first}. I’m the PalayUP admin assistant. I can summarize users, products, orders, chats, notifications, and guide prices.`;
   }
   if (role === "farmer") {
-    return `Hello ${first}. I can help you list produce within the market guide range, queue incoming orders, update status, and message buyers.`;
+    return `Hello ${first}. I can help you list palay varieties within the market guide range, queue incoming orders, update status, and message buyers.`;
   }
-  return `Hello ${first}. I can help you find fair-priced produce, compare listings to the market guide, place orders, and reach farmers. There is no in-app payment — you’ll get the farmer’s location and contact details.`;
+  return `Hello ${first}. I can help you find fair-priced palay, compare listings to the market guide, place orders, and reach farmers. There is no in-app payment — you’ll get the farmer’s location and contact details.`;
 }
 
 function suggestionsFor(role) {

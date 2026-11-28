@@ -1,4 +1,5 @@
 import * as db from "./db.js";
+import { PALAY_VARIETIES, shouldDropGuideName } from "./crops.js";
 
 export const BANTAY_URL = "http://www.bantaypresyo.da.gov.ph";
 export const DEFAULT_REGION = "130000000";
@@ -15,23 +16,14 @@ export const REGIONS = [
 ];
 
 const FEEDS = [
-  { commodity: "1", category: "Grains", pricePath: "/tbl_price_get_comm_price_rice.php", datePath: "/tbl_rice.php" },
-  { commodity: "2", category: "Grains", pricePath: "/tbl_price_get_comm_price_rice.php", datePath: "/tbl_rice.php" },
-  { commodity: "5", category: "Fruits", pricePath: "/tbl_price_get_comm_price_fruits.php", datePath: "/tbl_fruits.php" },
-  { commodity: "6", category: "Vegetables", pricePath: "/tbl_price_get_comm_price_veg.php", datePath: "/tbl_veg.php" },
-  { commodity: "7", category: "Vegetables", pricePath: "/tbl_price_get_comm_price_veg.php", datePath: "/tbl_veg.php" },
-  { commodity: "9", category: "Vegetables", pricePath: "/tbl_price_get_comm_others.php", datePath: "/tbl_others.php" },
+  { commodity: "1", category: "Modern inbred", pricePath: "/tbl_price_get_comm_price_rice.php", datePath: "/tbl_rice.php" },
+  { commodity: "2", category: "Modern inbred", pricePath: "/tbl_price_get_comm_price_rice.php", datePath: "/tbl_rice.php" },
 ];
 
 export const ALIASES = [
-  { test: /commercial.*premium|premium.*yellow tagged/i, name: "Premium White Rice", category: "Grains" },
-  { test: /^red onion(?!.*imported)/i, name: "Red Onion", category: "Vegetables" },
-  { test: /^tomato$/i, name: "Highland Tomato", category: "Vegetables" },
-  { test: /^cabbage/i, name: "Crisp Cabbage", category: "Vegetables" },
-  { test: /banana\s*\(lakatan\)|^lakatan/i, name: "Lakatan Banana", category: "Fruits" },
-  { test: /mango\s*\(carabao\)|carabao/i, name: "Carabao Mango", category: "Fruits" },
-  { test: /corn\s*\(yellow\)/i, name: "Yellow Corn", category: "Grains" },
-  { test: /^eggplant$/i, name: "Long Eggplant", category: "Vegetables" },
+  { test: /commercial.*premium|premium.*yellow tagged/i, name: "NSIC Rc 222 (Tubigan 18)", category: "Modern inbred" },
+  { test: /well milled|regular milled/i, name: "NSIC Rc 160 (Tubigan 14)", category: "Modern inbred" },
+  { test: /^nfa\b/i, name: "NSIC Rc 216 (Tubigan 17)", category: "Modern inbred" },
 ];
 
 let syncing = false;
@@ -83,14 +75,24 @@ export function mergeRows(rows) {
   return { ...summarize(prices), spec, sampleCount: prices.length };
 }
 
-function displayName(raw) {
-  return String(raw || "").replace(/\s+/g, " ").trim();
+export function categoryFor(name, fallback = "Modern inbred") {
+  if (/dinorado|milagrosa|tinawon|unoy/i.test(name)) return "Traditional";
+  if (/pirurutong|ominio/i.test(name)) return "Specialty";
+  return fallback || "Modern inbred";
 }
 
-export function categoryFor(name, fallback) {
-  if (/potato|carrot|gabi|ube|kamote|cassava/i.test(name)) return "Root crops";
-  if (/ginger|garlic|chili|sili|onion/i.test(name) && /herb/i.test(fallback)) return "Vegetables";
-  return fallback;
+export function isRiceCommodity(name) {
+  const n = String(name || "");
+  if (/\b(onion|tomato|cabbage|banana|mango|eggplant|corn|potato|carrot|garlic|lettuce)\b/i.test(n) && !/rice|palay/i.test(n)) {
+    return false;
+  }
+  return /rice|palay|milled|nfa|premium|well milled|regular milled|special|sinandomeng|jasmine|commercial|imported|local|yellow tagged/i.test(n);
+}
+
+export function riceMarketStats(items) {
+  const rows = (items || []).filter((row) => isRiceCommodity(row.name));
+  if (!rows.length) return null;
+  return mergeRows(rows);
 }
 
 async function postForm(path, fields) {
@@ -148,36 +150,38 @@ export async function syncGuidePrices({ region = DEFAULT_REGION, reason = "manua
   const started = new Date().toISOString();
   try {
     const { asOf, items } = await fetchBantayPrices(region);
-    if (!items.length) throw new Error("Bantay Presyo returned no priced commodities.");
+    const stats = riceMarketStats(items);
+    if (!stats) throw new Error("Bantay Presyo returned no priced rice commodities.");
 
     const guides = await db.listGuidePrices();
     let updated = 0;
     let created = 0;
     const touched = new Set();
     const regionLabel = REGIONS.find((r) => r.code === region)?.label || region;
+    const now = new Date().toISOString();
 
-    const write = async (name, category, stats) => {
-      const notes = `Bantay Presyo ${regionLabel} · as of ${asOf}${stats.spec ? ` · ${stats.spec}` : ""}`;
+    const write = async (variety, marketStats) => {
+      const notes = `Bantay Presyo ${regionLabel} · as of ${asOf}${marketStats.spec ? ` · ${marketStats.spec}` : ""} · ${variety.notes}`;
       const payload = {
-        name,
-        category,
+        name: variety.name,
+        category: variety.category,
         unit: "kg",
-        averagePrice: stats.averagePrice,
-        minPrice: stats.minPrice,
-        maxPrice: stats.maxPrice,
+        averagePrice: marketStats.averagePrice,
+        minPrice: marketStats.minPrice,
+        maxPrice: marketStats.maxPrice,
         notes,
       };
-      const existing = findExisting(guides, name);
+      const existing = findExisting(guides, variety.name) || guides.find((g) => g.id === variety.id);
       if (existing && !touched.has(existing.id)) {
         await db.updateGuide(existing.id, payload);
-        existing.name = name;
+        existing.name = variety.name;
         touched.add(existing.id);
         updated += 1;
       } else if (!existing) {
         const item = await db.createGuide({
-          id: await db.nextId("gp"),
+          id: variety.id && !guides.some((g) => g.id === variety.id) ? variety.id : await db.nextId("gp"),
           ...payload,
-          updatedAt: new Date().toISOString(),
+          updatedAt: now,
         });
         guides.push(item);
         touched.add(item.id);
@@ -185,15 +189,26 @@ export async function syncGuidePrices({ region = DEFAULT_REGION, reason = "manua
       }
     };
 
-    for (const alias of ALIASES) {
-      const matches = items.filter((row) => alias.test.test(row.name));
-      if (!matches.length) continue;
-      await write(alias.name, alias.category, mergeRows(matches));
+    for (const variety of PALAY_VARIETIES) {
+      if (variety.category === "Modern inbred") {
+        await write(variety, stats);
+      } else {
+        const existing = findExisting(guides, variety.name) || guides.find((g) => g.id === variety.id);
+        if (!existing) {
+          const item = await db.createGuide({
+            id: variety.id && !guides.some((g) => g.id === variety.id) ? variety.id : await db.nextId("gp"),
+            ...variety,
+            updatedAt: now,
+          });
+          guides.push(item);
+          created += 1;
+        }
+      }
     }
 
-    for (const row of items) {
-      if (ALIASES.some((alias) => alias.test.test(row.name))) continue;
-      await write(displayName(row.name), row.category, mergeRows([row]));
+    for (const guide of [...guides]) {
+      if (!shouldDropGuideName(guide.name)) continue;
+      await db.deleteGuide(guide.id);
     }
 
     const result = {

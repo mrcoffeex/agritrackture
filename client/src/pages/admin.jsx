@@ -6,6 +6,7 @@ import { peso, when, userById, locLine, priceTag } from "../format.js";
 import { useTableQuery } from "../useTableQuery.js";
 import { Button, Card, Field, Input, Select, Textarea, Empty, Pill, SortTh, TablePager, Modal } from "../components/ui.jsx";
 import { ChatThread, StatusPill, Timeline, OrderItems } from "../components/commerce.jsx";
+import { PALAY_CATEGORIES } from "../crops.js";
 
 export { AdminHome } from "./admin-home.jsx";
 
@@ -359,7 +360,7 @@ export function AdminProducts() {
 export function AdminPricing() {
   const { data, refresh } = useStore();
   const [edit, setEdit] = useState(null);
-  const [form, setForm] = useState({ name: "", category: "Vegetables", unit: "kg", averagePrice: "", minPrice: "", maxPrice: "", notes: "" });
+  const [form, setForm] = useState({ name: "", category: "Modern inbred", unit: "kg", averagePrice: "", minPrice: "", maxPrice: "", notes: "" });
   const [region, setRegion] = useState(data.settings?.bantayPresyo?.region || "130000000");
   const [syncing, setSyncing] = useState(false);
   const [syncError, setSyncError] = useState("");
@@ -374,7 +375,7 @@ export function AdminPricing() {
     if (edit) await api.patchGuide(edit.id, form);
     else await api.createGuide(form);
     setEdit(null);
-    setForm({ name: "", category: "Vegetables", unit: "kg", averagePrice: "", minPrice: "", maxPrice: "", notes: "" });
+    setForm({ name: "", category: "Modern inbred", unit: "kg", averagePrice: "", minPrice: "", maxPrice: "", notes: "" });
     await refresh();
   };
 
@@ -398,7 +399,7 @@ export function AdminPricing() {
           <h1 className="font-display text-3xl">Average pricing guide</h1>
           <p className="text-sm text-forest-600">Farmers must price listings within each product’s min–max range. Buyers use the same guide to compare before they contact a farmer.</p>
         </div>
-        <Button onClick={() => { setEdit(null); setForm({ name: "", category: "Vegetables", unit: "kg", averagePrice: "", minPrice: "", maxPrice: "", notes: "" }); }}>
+        <Button onClick={() => { setEdit(null); setForm({ name: "", category: "Modern inbred", unit: "kg", averagePrice: "", minPrice: "", maxPrice: "", notes: "" }); }}>
           New guide price
         </Button>
       </div>
@@ -411,7 +412,7 @@ export function AdminPricing() {
               <a href="http://www.bantaypresyo.da.gov.ph/" target="_blank" rel="noreferrer" className="font-semibold underline">
                 DA Bantay Presyo
               </a>{" "}
-              every 6 hours. Min–max is the retail range across monitored markets; the average is the mean of those prices.
+              every 6 hours. Rice retail prices update modern inbred palay varieties. Min–max is the retail range across monitored markets; the average is the mean of those prices.
             </p>
             <p className="mt-2 text-xs text-forest-600">
               {sync.lastSyncAt
@@ -440,7 +441,7 @@ export function AdminPricing() {
         </div>
       </Card>
       <Input
-        placeholder="Search products or categories"
+        placeholder="Search varieties or categories"
         value={table.search}
         onChange={(e) => table.setSearch(e.target.value)}
         className="max-w-sm"
@@ -495,7 +496,7 @@ export function AdminPricing() {
             <div className="grid grid-cols-2 gap-3">
               <Field label="Category">
                 <Select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
-                  {["Grains", "Vegetables", "Fruits", "Root crops", "Herbs"].map((c) => <option key={c}>{c}</option>)}
+                  {PALAY_CATEGORIES.map((c) => <option key={c}>{c}</option>)}
                 </Select>
               </Field>
               <Field label="Unit"><Input value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })} /></Field>

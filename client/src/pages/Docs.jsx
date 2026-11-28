@@ -72,8 +72,8 @@ export default function Docs() {
         <div className="mt-6 space-y-8 rounded-3xl bg-white p-6 shadow-card">
           <Section id="overview" title="Overview">
             <p>
-              PalayUP is a farm-to-buyer marketplace. Administrators publish weekly market guide prices. Farmers list
-              produce inside those ranges. Buyers browse, compare, and place orders. There is no in-app payment —
+              PalayUP is a farm-to-buyer marketplace for palay (rice) varieties. Administrators publish weekly market
+              guide prices. Farmers list rice varieties inside those ranges. Buyers browse, compare, and place orders. There is no in-app payment —
               farmers and buyers arrange pickup or delivery and pay each other directly.
             </p>
             <div className="grid gap-3 sm:grid-cols-3">
@@ -119,8 +119,8 @@ export default function Docs() {
             <p>The buyer app is a phone-style market. Use the bottom tabs: Market, Orders, Chat, and You.</p>
             <ul className="list-disc space-y-2 pl-5">
               <li>
-                <strong className="text-forest-900">Browse.</strong> Search by crop name or filter by category (Grains,
-                Vegetables, Fruits, Root crops, Herbs). Listings tagged below the market guide appear first.
+                <strong className="text-forest-900">Browse.</strong> Search by rice variety or filter by category
+                (Modern inbred, Traditional, Specialty). Listings tagged below the market guide appear first.
               </li>
               <li>
                 <strong className="text-forest-900">Compare.</strong> Open a product to see the farmer’s price next to
@@ -145,7 +145,7 @@ export default function Docs() {
                 orders.
               </li>
               <li>
-                <strong className="text-forest-900">List produce.</strong> On Products, tap Add listing. Pick a product
+                <strong className="text-forest-900">List palay.</strong> On Products, tap Add listing. Pick a rice variety
                 from the pricing guide, stay inside the min–max range, add stock, harvest date, optional photo (JPG,
                 PNG, WEBP, or GIF, up to 5MB), and organic if it applies. Hide a listing when stock is gone.
               </li>
@@ -197,8 +197,8 @@ export default function Docs() {
               <a href="http://www.bantaypresyo.da.gov.ph/" className="font-semibold text-forest-900 underline">
                 DA Bantay Presyo
               </a>
-              . PalayUP syncs rice, corn, vegetables, fruits, and spices automatically every 6 hours (and whenever an
-              admin taps Sync now). Each product has an average plus a min–max range from monitored wet markets.
+              . PalayUP syncs retail rice prices onto modern inbred palay varieties automatically every 6 hours (and whenever an
+              admin taps Sync now). Traditional and specialty varieties keep their own ranges. Each variety has an average plus a min–max range from monitored wet markets.
               Farmers must price listings inside that range. Buyers use the same numbers to see whether a listing is
               below, at, or above the average.
             </p>

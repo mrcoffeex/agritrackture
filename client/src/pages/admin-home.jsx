@@ -331,7 +331,7 @@ export function AdminHome() {
         </Card>
 
         <Card>
-          <SectionTitle title="Listings by category" hint="Active produce mix" to="/admin/products" />
+          <SectionTitle title="Listings by category" hint="Active palay mix" to="/admin/products" />
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>

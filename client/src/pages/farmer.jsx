@@ -6,6 +6,7 @@ import { api } from "../api.js";
 import { FLOW, listingGuide, listingPriceError, peso, priceTag, priceWithinGuide, userById, when } from "../format.js";
 import { Button, Card, Field, Input, Select, Textarea, Modal, Empty, Pill } from "../components/ui.jsx";
 import { ChatThread, FarmerContact, OrderItems, StatusPill, Timeline } from "../components/commerce.jsx";
+import { PALAY_CATEGORIES } from "../crops.js";
 
 function Top({ title, subtitle }) {
   const { data } = useStore();
@@ -82,7 +83,7 @@ export function FarmerProducts() {
   const [preview, setPreview] = useState("");
   const [form, setForm] = useState({
     name: "",
-    category: "Vegetables",
+    category: "Modern inbred",
     description: "",
     unit: "kg",
     price: "",
@@ -94,7 +95,7 @@ export function FarmerProducts() {
   const resetForm = () => {
     setForm({
       name: "",
-      category: "Vegetables",
+      category: "Modern inbred",
       description: "",
       unit: "kg",
       price: "",
@@ -208,7 +209,7 @@ export function FarmerProducts() {
                 </>
               ) : (
                 <p className="mt-1 text-sm text-forest-700">
-                  Choose a product from the guide below. Your selling price must stay inside its min–max range.
+                  Choose a rice variety from the guide below. Your selling price must stay inside its min–max range.
                 </p>
               )}
               <div className="mt-2 flex flex-wrap gap-1.5">
@@ -228,7 +229,7 @@ export function FarmerProducts() {
             </div>
             <Field label="Category">
               <Select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
-                {["Grains", "Vegetables", "Fruits", "Root crops", "Herbs"].map((c) => <option key={c}>{c}</option>)}
+                {PALAY_CATEGORIES.map((c) => <option key={c}>{c}</option>)}
               </Select>
             </Field>
             <Field label="Description"><Textarea rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></Field>

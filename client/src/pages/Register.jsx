@@ -44,7 +44,7 @@ export default function Register() {
       <div className="mx-auto max-w-lg">
         <Logo />
         <h1 className="mt-8 font-display text-3xl text-forest-950">Join PalayUP</h1>
-        <p className="mt-1 text-sm text-forest-600">Farmers list produce. Buyers order with a market price guide. No in-app payments.</p>
+        <p className="mt-1 text-sm text-forest-600">Farmers list palay varieties. Buyers order with a market price guide. No in-app payments.</p>
         <form onSubmit={submit} className="mt-8 space-y-4 rounded-3xl bg-white p-6 shadow-card">
           <Field label="I am a">
             <Select value={form.role} onChange={(e) => set("role", e.target.value)}>
